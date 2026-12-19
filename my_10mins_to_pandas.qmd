@@ -1,0 +1,111 @@
+---
+title: "My 10 Minutes to Pandas"
+format:
+  html:
+    code-fold      : true   # fold code
+    # echo           : false  # false not to show code
+    mermaid-format : svg    # or you can choose png. this is necessary to get mermaid diagrams rendered.
+    embed-resources: true  # embed everything to make a single html file.
+  pdf:
+    pdf-engine: typst
+    echo      : true  # false  # false not show code
+    linkcolor : "#0056b3"
+  docx:
+    echo      : false  # not show code in word documents
+  odt:
+    echo      : false  # not show code in odt documents
+jupyter: python3
+---
+
+# My 10 Minutes to Pandas
+
+Operations I often use with [pandas](https://pandas.pydata.org/pandas-docs/).
+This is my go-to note that tell me operations I often use myself.
+
+This is a Quarto markdown file. [Quarto](https://quarto.org/docs/guide/) is my
+favorite publishing platform. I can call and run Python code inside a markdown file.
+This is extremely useful.
+
+## Read Files
+
+```{python}
+
+import pandas as pd
+
+# read csv
+df = pd.read_csv("data.csv")
+
+# ... or tab-delimited
+df = pd.read_csv("data.tsv", sep="\t")
+
+# read_table() defaults to tab-delimited
+df = pd.read_table("data.tsv")
+
+# ... or a [parquet](https://arrow.apache.org/docs/cpp/parquet.html) file.
+
+# give column names, read CSV without using the first row as header
+colnames = ["TIME", "X", "Y", "Z"]
+df = pd.read_csv("dataset/1.csv", names=colnames, header=None)
+```
+
+## Aggregate with groupby()
+
+The [DataFrame.groupby()](https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.groupby.html) method in Pandas is a powerful tool for splitting data into groups, applying operations independently to each group, and then combining the results. This follows the split–apply–combine strategy, making it ideal for aggregation, transformation, and filtering tasks.
+
+```{python}
+
+df = pd.DataFrame({
+   'Product': ['A', 'B', 'A', 'B', 'A'],
+   'Sales': [100, 150, 200, 120, 180],
+   'Region': ['North', 'South', 'North', 'South', 'West']
+})
+
+# Group by a single column and calculate mean
+result = df.groupby('Product')['Sales'].mean()
+print(result)
+```
+
+```
+Product
+A 160.0
+B 135.0
+Name: Sales, dtype: float64
+```
+
+This makes the column "Product" an index. If you do not want to make it an index,
+specify `as_index = False`. Maybe this is useful if you groupby() with multiple columns.
+
+```{python}
+result = df.groupby("Product", as_index=False)["Sales"].mean()
+```
+
+Often you want to aggregate certain rows of a dataframe.
+
+```{python}
+result = df[ df["Product"]=="A" ].groupby("Product", as_index=False)["Sales"].mean()
+```
+
+Note: A common approarch is to make a filtered dataframe first and
+then apply groupby(). You can chain operations if you choose but that makes your code cryptic.
+
+Docs recommends to use [.loc[]](https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.loc.html): Maybe this increases readability.
+
+```{python}
+
+result = df.loc[ df["Product"]=="A" ].groupby("Product", as_index=False)["Sales"].mean()
+```
+
+Looking back, maybe I have written many chain operations, making my code less readable.
+Chain operations make it difficult for myself to edit the operations later.
+
+There are comprehensive guides:
+
+- https://www.geeksforgeeks.org/python/selecting-rows-in-pandas-dataframe-based-on-conditions/
+- https://www.geeksforgeeks.org/pandas/boolean-indexing-in-pandas/
+
+You can use lambda as aggregate function if you do want to use common aggregate functions such as `sum()` and `mean()`.
+
+```{python}
+
+df['Rank'] = df.groupby('Product')['Sales'].transform(lambda x: x.rank(ascending=False))
+```
